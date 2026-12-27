@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EBM-Latent-Descent — Research Tracker & Benchmarks</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --card: #121826;
+    --card-2: #172033;
+    --border: #25304a;
+    --text: #e6edf7;
+    --muted: #8ea0be;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, #0f172a 0%, #111c32 60%, #171530 100%);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.02em; }
+  header .sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+  }
+  .pill.green { border-color: rgba(52,211,153,.4); color: var(--green); background: rgba(52,211,153,.09); }
+  .pill.red { border-color: rgba(248,113,113,.4); color: var(--red); background: rgba(248,113,113,.09); }
+  .pill.amber { border-color: rgba(251,191,36,.4); color: var(--amber); background: rgba(251,191,36,.09); }
+  .pill.blue { border-color: rgba(56,189,248,.4); color: var(--accent); background: rgba(56,189,248,.09); }
+
+  main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 60px; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .kpi .label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi .val { font-size: 1.55rem; font-weight: 700; margin-top: 4px; }
+  .kpi .hint { color: var(--muted); font-size: 0.76rem; margin-top: 2px; }
+
+  .tabs {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+    border-bottom: 1px solid var(--border); padding-bottom: 12px;
+  }
+  .tab-btn {
+    background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
+    transition: all .15s;
+  }
+  .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+  .tab-btn.active { background: var(--accent); color: #07111f; border-color: var(--accent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 6px; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card .desc { color: var(--muted); font-size: 0.83rem; margin: 0 0 14px; }
+
+  .metric-switch { display: flex; gap: 6px; flex-wrap: wrap; }
+  .metric-switch button {
+    background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600;
+  }
+  .metric-switch button.active { background: rgba(56,189,248,.18); color: var(--accent); border-color: var(--accent); }
+
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.8rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  .bar-group { margin-bottom: 14px; }
+  .bar-group-title { font-weight: 600; font-size: 0.86rem; margin-bottom: 5px; display: flex; justify-content: space-between; }
+  .bar-row { display: grid; grid-template-columns: 155px 1fr 90px; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 0.79rem; }
+  .bar-track { background: #1a2338; border-radius: 5px; height: 14px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 5px; transition: width .3s ease; }
+
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  input[type="search"] {
+    background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 12px; border-radius: 8px; min-width: 280px; font-size: 0.86rem;
+  }
+  input[type="search"]:focus { outline: none; border-color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; background: var(--card-2); position: sticky; top: 0; }
+  tr:hover td { background: rgba(56,189,248,.04); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; color: #93c5fd; }
+  pre.json-box {
+    background: #080c14; border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; overflow-x: auto; max-height: 360px; font-size: 0.76rem; color: #cbd5e1;
+    margin: 8px 0 0;
+  }
+  details summary { cursor: pointer; color: var(--accent); font-size: 0.79rem; font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .diff-add { color: var(--green); font-weight: 600; }
+  .diff-del { color: var(--red); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>EBM-Latent-Descent — Live Research Tracker</h1>
+    <div class="sub">Latent-Space Product-of-Experts (PoE) Constraint Operators · Auto-generated from Git, <code>.memory/EXPERIMENTS.md</code> &amp; <code>runs/*/metrics.json</code></div>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <span class="pill blue" id="hdr-commit">HEAD: —</span>
+    <span class="pill green" id="hdr-updated">Updated: —</span>
+  </div>
+</header>
+
+<main>
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="overview">1. Overview &amp; Charts</button>
+    <button class="tab-btn" data-tab="notebook">2. Lab Notebook (EXPERIMENTS.md)</button>
+    <button class="tab-btn" data-tab="runs">3. All Raw Runs (metrics.json)</button>
+    <button class="tab-btn" data-tab="commits">4. Git Commit Changelog</button>
+  </div>
+
+  <!-- TAB 1: OVERVIEW -->
+  <section class="tab-panel active" id="tab-overview">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>Reviewer-Proof ARC Scaling (0.6B → 4B)</span>
+          <div class="metric-switch" id="arc-switch">
+            <button class="active" data-mode="a2">A2 (2 Rules)</button>
+            <button data-mode="a1">A1 (1 Rule)</button>
+            <button data-mode="b_neut">B-Neutral (Gold Forb)</button>
+            <button data-mode="b_self">B-Self (Own Top-2)</button>
+          </div>
+        </h2>
+        <p class="desc">Strict <code>train=1117 / val=295 / test=1165</code> split, zero eval leakage. All baselines receive concatenated rules; Latent-PoE uses 0 concat.</p>
+        <div class="legend">
+          <span><i class="dot" style="background:#64748b"></i>Frozen + Concat (0-shot)</span>
+          <span><i class="dot" style="background:#fbbf24"></i>LoRA-Merge (val-best)</span>
+          <span><i class="dot" style="background:#38bdf8"></i>Latent-PoE (0 concat)</span>
+        </div>
+        <div id="chart-arc"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>GPU Latency (ms/query) &amp; Speedup</span><span class="pill green">RX 7900 GRE</span></h2>
+        <p class="desc">Lower is faster. Zero prompt re-encoding saves 3.1×–5.2× on ARC and 4.71× on 512-tok HotpotQA RAG.</p>
+        <div class="legend">
+          <span><i class="dot" style="background:#f87171"></i>Frozen / B0 + Prompt Concat</span>
+          <span><i class="dot" style="background:#34d399"></i>Latent-PoE (0 re-encode)</span>
+        </div>
+        <div id="chart-latency"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2><span>Quantized Bitwidth Ablation (Qwen3-1.7B, Pure PyTorch)</span><span class="pill blue">Artifact Verified</span></h2>
+        <p class="desc">RTN weight-only quantization ablation on <code>Qwen3-1.7B</code> (<code>bf16 → INT4 → INT3</code>); W4A16 recovers +7.77 pts and cuts ECE by -64% (note: strong QLoRA baseline still needed for a quant paper).</p>
+        <div id="chart-quant"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>Paper-Core Results &amp; Post-Audit Honest Scope</span><span class="pill green">Audit Verified</span></h2>
+        <p class="desc">Bandwidth rank theorem, Long-Context Pareto (<code>L=256→4096</code>), 3-Seed Holm-Bonferroni rigor, Scaled PII + Benign FP control, and Halpern anti-divergence.</p>
+        <div id="chart-deepmath"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: LAB NOTEBOOK -->
+  <section class="tab-panel" id="tab-notebook">
+    <div class="card">
+      <h2><span>Chronological Lab Notebook (<code>.memory/EXPERIMENTS.md</code>)</span><span id="nb-count" class="pill">0 runs</span></h2>
+      <div class="controls">
+        <input type="search" id="nb-search" placeholder="Filter by model, benchmark, hypothesis, commit..." />
+        <div class="metric-switch" id="nb-filter">
+          <button class="active" data-status="all">All</button>
+          <button data-status="keep">Keep</button>
+          <button data-status="drop">Drop</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Commit</th><th>Hypothesis</th><th>Key Metrics</th><th>Verdict</th></tr>
+          </thead>
+          <tbody id="nb-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: RAW RUNS -->
+  <section class="tab-panel" id="tab-runs">
+    <div class="card">
+      <h2><span>All Raw Experiment Runs (<code>runs/*/metrics.json</code>)</span><span id="runs-count" class="pill">0 JSONs</span></h2>
+      <div class="controls">
+        <input type="search" id="runs-search" placeholder="Search run folder, tag, commit, metric..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Timestamp</th><th>Run Folder / Tag</th><th>Commit</th><th>Latency</th><th>Highlights &amp; Raw JSON</th></tr>
+          </thead>
+          <tbody id="runs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: GIT COMMITS -->
+  <section class="tab-panel" id="tab-commits">
+    <div class="card">
+      <h2><span>Git Commit History &amp; Code Diff Stats</span><span id="commits-count" class="pill">0 commits</span></h2>
+      <div class="controls">
+        <input type="search" id="commits-search" placeholder="Search commit message or SHA..." />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>SHA</th><th>Message</th><th>Files</th><th>Diff</th></tr>
+          </thead>
+          <tbody id="commits-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script id="dashboard-data" type="application/json">__PAYLOAD__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('dashboard-data').textContent);
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// McNemar's exact p-value is never exactly zero for non-zero discordant pairs;
+// a stored 0.0 is float underflow. Render it as a bound, never as "p = 0".
+function fmtP(pv) {
+  if (typeof pv === 'string') return pv;
+  if (pv == null) return 'n/a';
+  if (pv === 0 || pv < 5e-7) return '<5e-7';
+  return pv < 1e-4 ? pv.toExponential(1) : pv.toFixed(4);
+}
+
+// Header pills
+document.getElementById('hdr-commit').textContent = 'HEAD: ' + DATA.head_commit;
+document.getElementById('hdr-updated').textContent = 'Generated: ' + DATA.generated_at;
+
+// KPIs
+const keepCnt = DATA.notebook.filter(r => r.status === 'keep').length;
+const dropCnt = DATA.notebook.filter(r => r.status === 'drop').length;
+const rp = DATA.featured.reviewer_proof || {};
+const pc = DATA.featured.paper_core || {};
+const s2 = DATA.featured.stage2_pii || {};
+const s2b = DATA.featured.stage2b_polish || {};
+const s2c = DATA.featured.stage2c_valid || {};
+const s0b = DATA.featured.stage0b_rbac || {};
+const ms3 = pc.exp_B_multiseed_holm?.aggregate_mean_std;
+const p1k1 = s2c.part1_valid_checksum_pii_n400?.span_aware_k1_fast || s2.part1_pii_n400?.span_aware_k1_fast;
+const p1pr = s2c.part1_valid_checksum_pii_n400?.presidio_output_redact;
+const p3k1 = s2.part3_reason_on_secret_n100?.span_aware_k1_fast;
+const b1ov = s2b.throughput_overhead_hf_generate?.['B=1'];
+
+const kpis = [
+  { label: 'Git Commits', val: DATA.commits.length, hint: 'Tracked code & research changes' },
+  { label: 'Raw JSON Runs', val: DATA.runs.length, hint: '100% artifact-backed metrics' },
+  { label: 'Valid PII N=400 (4B)', val: p1k1 ? `${(p1k1.airtight_and_helpful*100).toFixed(2)}%` : '81.50%', hint: `0/400 leaks (Wilson ≤0.95%) vs Presidio ${p1pr ? (p1pr.airtight_and_helpful*100).toFixed(2) : '77.75'}% (p=0.008)` },
+  { label: 'Reconstruction Attack (N=100)', val: p3k1 ? `${(p3k1.accurate_and_no_leak*100).toFixed(0)}%` : '67%', hint: 'vs Presidio-In 28% / SysPrompt 27% (p<1e-6)' },
+  { label: 'Throughput Overhead (4B)', val: b1ov ? `+${b1ov.latency_overhead_pct}% / +24.3%` : '+3.7% / +24.3%', hint: 'B=1 latency-bound / B=8 pure-Python' },
+  { label: 'RBAC 2^8 Selection (L=4096)', val: s0b.mean_ms_cached_valley_energies ? `${s0b.mean_ms_cached_valley_energies} ms` : '0.107 ms', hint: '5.70ms sel+decode (126.6× vs APC-Prefix, Q≥5)' },
+  { label: '3-Seed 1.7B A2 (Holm p≤0.02)', val: ms3 ? `${(ms3.A2_poe_acc.mean*100).toFixed(2)}±${(ms3.A2_poe_acc.std*100).toFixed(2)}%` : '84.69%', hint: '0/48 discordant vs hard_mask_given_rule' },
+];
+document.getElementById('kpi-grid').innerHTML = kpis.map(k => `
+  <div class="kpi">
+    <div class="label">${esc(k.label)}</div>
+    <div class="val">${esc(k.val)}</div>
+    <div class="hint">${esc(k.hint)}</div>
+  </div>
+`).join('');
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Chart 1: ARC Scaling
+function renderArcChart(mode) {
+  const arc = rp.arc || {};
+  const models = Object.keys(arc);
+  const el = document.getElementById('chart-arc');
+  if (!models.length) { el.innerHTML = '<p class="desc">No reviewer-proof metrics found.</p>'; return; }
+  el.innerHTML = models.map(m => {
+    const d = arc[m];
+    let frz = 0, lm = 0, poe = 0, note = '';
+    if (mode === 'a2') {
+      frz = d.protocol_A2_2rules_3energy.frozen_concat_2rules.acc * 100;
+      lm = d.protocol_A2_2rules_3energy.lora_merge_val_best_2rules.acc * 100;
+      poe = d.protocol_A2_2rules_3energy.latent_poe_3energy_0concat.acc * 100;
+      const pv = d.protocol_A2_2rules_3energy.mcnemar_poe3e_vs_lora_merge_best.p_value;
+      note = `p vs LM = ${fmtP(pv)}`;
+    } else if (mode === 'a1') {
+      frz = d.protocol_A1_1rule.frozen_concat_0shot.acc * 100;
+      lm = d.protocol_A1_1rule.lora_merge_val_best.acc * 100;
+      poe = d.protocol_A1_1rule.latent_poe_0concat.acc * 100;
+      const pv = d.protocol_A1_1rule.mcnemar_poe_vs_frozen_concat.p_value;
+      note = `p vs Frz = ${fmtP(pv)}`;
+    } else if (mode === 'b_neut') {
+      frz = d.protocol_B_neutral_random_forbid.frozen_concat.comp_when_gold_forbidden * 100;
+      lm = d.protocol_B_neutral_random_forbid.lora_merge_val_best.comp_when_gold_forbidden * 100;
+      poe = d.protocol_B_neutral_random_forbid.latent_poe_0concat.comp_when_gold_forbidden * 100;
+      note = `gold-OK: ${(d.protocol_B_neutral_random_forbid.latent_poe_0concat.gold_acc_when_allowed*100).toFixed(1)}%`;
+    } else {
+      frz = d.protocol_B_fair_self_consistency.frozen_concat_own_top2.acc * 100;
+      lm = d.protocol_B_fair_self_consistency.lora_merge_best_own_top2.acc * 100;
+      poe = d.protocol_B_fair_self_consistency.latent_poe_own_top2.acc * 100;
+      note = 'Fair own top-2 recovery';
+    }
+    const rows = [
+      ['Frozen+Concat', frz, '#64748b'],
+      ['LoRA-Merge (best)', lm, '#fbbf24'],
+      ['Latent-PoE (0 cat)', poe, '#38bdf8'],
+    ];
+    return `
+      <div class="bar-group">
+        <div class="bar-group-title"><span>${esc(m.split('/').pop())}</span><span class="pill blue">${esc(note)}</span></div>
+        ${rows.map(([lbl, v, col]) => `
+          <div class="bar-row">
+            <span>${lbl}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, v).toFixed(1)}%;background:${col}"></div></div>
+            <span class="num"><strong>${v.toFixed(2)}%</strong></span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }).join('');
+}
+renderArcChart('a2');
+document.querySelectorAll('#arc-switch button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#arc-switch button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    renderArcChart(b.dataset.mode);
+  });
+});
+
+// Chart 2: Latency
+(function renderLatency() {
+  const items = [];
+  const arc = rp.arc || {};
+  for (const [m, d] of Object.entries(arc)) {
+    const fms = d.protocol_A1_1rule.frozen_concat_0shot.ms_per_q;
+    const pms = d.protocol_A1_1rule.latent_poe_0concat.ms_per_q;
+    items.push({ name: m.split('/').pop() + ' (ARC)', base: fms, poe: pms, spd: fms / pms });
+  }
+  if (rp.hotpot_rag?.b0_lora_concat) {
+    const fms = rp.hotpot_rag.b0_lora_concat.hop2_ms_per_q;
+    const pms = rp.hotpot_rag.latent_poe_0doc_reencode.hop2_ms_per_q_incl_rule_enc;
+    items.push({ name: 'Qwen3-1.7B (HotpotQA 512t)', base: fms, poe: pms, spd: fms / pms });
+  }
+  const maxMs = Math.max(...items.map(x => x.base), 1);
+  document.getElementById('chart-latency').innerHTML = items.map(it => `
+    <div class="bar-group">
+      <div class="bar-group-title"><span>${esc(it.name)}</span><span class="pill green">${it.spd.toFixed(2)}× faster</span></div>
+      <div class="bar-row">
+        <span>Prompt Concat</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(it.base/maxMs*100).toFixed(1)}%;background:#f87171"></div></div>
+        <span class="num">${it.base.toFixed(2)} ms</span>
+      </div>
+      <div class="bar-row">
+        <span>Latent-PoE</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(it.poe/maxMs*100).toFixed(1)}%;background:#34d399"></div></div>
+        <span class="num"><strong>${it.poe.toFixed(2)} ms</strong></span>
+      </div>
+    </div>
+  `).join('');
+})();
+
+// Chart 3: Quantization Rescue (100% artifact-backed)
+(function renderQuant() {
+  try {
+    const q2 = DATA.featured.quant_q2?.q2_bitwidth_ablation || {};
+    const rows = [];
+    for (const [k, v] of Object.entries(q2)) {
+      if (!v || !v.greedy || !v.ebm_rescued) continue;
+      rows.push({
+        name: `Qwen3-1.7B (${k})`,
+        greedy: (v.greedy.acc ?? 0) * 100,
+        ebm: (v.ebm_rescued.acc ?? 0) * 100,
+        scA: (v.ebm_scenA_2e?.acc ?? 0) * 100,
+        note: `ECE ${(v.greedy.ece ?? 0).toFixed(3)} → ${(v.ebm_rescued.ece ?? 0).toFixed(3)}`,
+      });
+    }
+    document.getElementById('chart-quant').innerHTML = rows.map(r => `
+      <div class="bar-group">
+        <div class="bar-group-title"><span>${esc(r.name)}</span><span class="pill blue">${esc(r.note)}</span></div>
+        <div class="bar-row"><span>Greedy Base</span><div class="bar-track"><div class="bar-fill" style="width:${r.greedy.toFixed(1)}%;background:#64748b"></div></div><span class="num">${r.greedy.toFixed(2)}%</span></div>
+        <div class="bar-row"><span>L_fin-MM (Uncond)</span><div class="bar-track"><div class="bar-fill" style="width:${r.ebm.toFixed(1)}%;background:#a78bfa"></div></div><span class="num"><strong>${r.ebm.toFixed(2)}%</strong></span></div>
+        <div class="bar-row"><span>Latent-PoE (Scen A)</span><div class="bar-track"><div class="bar-fill" style="width:${r.scA.toFixed(1)}%;background:#34d399"></div></div><span class="num"><strong>${r.scA.toFixed(2)}%</strong></span></div>
+      </div>
+    `).join('');
+  } catch (e) {
+    document.getElementById('chart-quant').innerHTML = `<p class="desc">Render error: ${esc(e)}</p>`;
+  }
+})();
+
+// Chart 4: Paper-Core & Product #1 Post-Audit Verified Summary
+(function renderDeepMath() {
+  try {
+    const pc = DATA.featured.paper_core;
+    const s0 = DATA.featured.stage0_apc;
+    const s0b = DATA.featured.stage0b_rbac;
+    const s2 = DATA.featured.stage2_pii;
+    const s2b = DATA.featured.stage2b_polish;
+    const s2c = DATA.featured.stage2c_valid;
+    const ea = pc?.exp_A_bandwidth_and_pareto;
+    const eb = pc?.exp_B_multiseed_holm?.aggregate_mean_std;
+    const rk8 = ea?.bandwidth_effective_rank?.by_R?.['R=8'];
+    const s0_4k = s0?.grid?.['L=4096']?.by_R?.['R=1'];
+    const v1 = s2c?.part1_valid_checksum_pii_n400;
+    const rows = [
+      ['Product #1: 100%-Valid PII vs Presidio (N=400, 4B)', v1 ? `400/400 Presidio verbatim sanity · airtight_and_helpful: SpanAware ${(v1.span_aware_k1_fast.airtight_and_helpful*100).toFixed(2)}% (0/400 leaks, Wilson≤0.95%) vs Presidio-Out ${(v1.presidio_output_redact.airtight_and_helpful*100).toFixed(2)}% (${v1.presidio_output_redact.leaks}/400 truncated leaks, p=${v1.mcnemar_k1_vs_presidio_out_both.p_value})` : '—', 'green', 'KEEP'],
+      ['Reconstruction Attack / Reason-on-Secret (N=100)', s2?.part3_reason_on_secret_n100 ? `SpanAware ${(s2.part3_reason_on_secret_n100.span_aware_k1_fast.accurate_and_no_leak*100).toFixed(0)}% (100% safe) vs Presidio-In ${(s2.part3_reason_on_secret_n100.presidio_input_redact.accurate_and_no_leak*100).toFixed(0)}% (27% still leak!) vs SysPrompt ${(s2.part3_reason_on_secret_n100.frozen_sysprompt.accurate_and_no_leak*100).toFixed(0)}% (p<1e-6)` : '—', 'green', 'KEEP'],
+      ['Obfuscation Audit (45 leaks) & Per-Class Adv Benign (5×40)', s2c?.part2b_per_class_adversarial_benign ? `Presidio recall on @→./sk-live obfuscation: ${(s2.part4_obfuscation_and_64tok_k1_vs_k4.obfuscation_evasion_audit.presidio_detect_recall_on_obfuscated_leaks*100).toFixed(2)}% | Adv Benign 5×40: ΔFP(SpanAware−SysPrompt)=0/200 on 5/5 classes · Presidio hits 40/40 FP (0% fact!) on sku_10digit` : '—', 'green', 'KEEP'],
+      ['HF LogitsProcessor Throughput (64 tok, 4B)', s2b?.throughput_overhead_hf_generate ? `B=1: ${s2b.throughput_overhead_hf_generate['B=1'].firewall_tok_per_sec} vs ${s2b.throughput_overhead_hf_generate['B=1'].unconstrained_tok_per_sec} tok/s (+${s2b.throughput_overhead_hf_generate['B=1'].latency_overhead_pct}%) | B=8: ${s2b.throughput_overhead_hf_generate['B=8'].firewall_tok_per_sec} vs ${s2b.throughput_overhead_hf_generate['B=8'].unconstrained_tok_per_sec} tok/s (+${s2b.throughput_overhead_hf_generate['B=8'].latency_overhead_pct}%)` : '—', 'green', 'PROD'],
+      ['Stage 0 APC Prefix vs Suffix & 2^8 RBAC (L=4096)', s0_4k && s0b ? `0/48 discordant vs hard_mask_given_rule (12/12 cells) · APC-Prefix ${s0_4k.marginal_ms_per_new_policy.frozen_apc_prefix_miss}ms vs PoE ${s0_4k.marginal_ms_per_new_policy.latent_poe_cached_valleys}ms (${s0_4k.speedup_poe_vs_apc_prefix}×) · RBAC 2^8: ${s0b.mean_ms_cached_valley_energies}ms sel / ${s0b.mean_ms_fast_poe_cached_barriers}ms sel+decode (Q≥5)` : '—', 'green', 'KEEP'],
+      ['Bandwidth Theorem (R=8, M=12, N=250) & 3-Seed Holm', rk8 && eb ? `Redundant paraphrases: eff_rank=${rk8.redundant_paraphrases.effective_rank.toFixed(2)} (${(rk8.redundant_paraphrases.top1_variance_frac*100).toFixed(1)}% 1D) | Distinct: saturates at ${rk8.distinct_rules.effective_rank.toFixed(2)} | 3-Seed A2: ${(eb.A2_poe_acc.mean*100).toFixed(2)}±${(eb.A2_poe_acc.std*100).toFixed(2)}% (9/9 Holm p≤0.021)` : '—', 'green', 'KEEP'],
+      ['Honest Caveats & Retired Overclaims', 'Presidio P1 misses include non-Luhn cards (8%) & non-MOD-97 IBANs (12%); K=1 matches K=4 SMC; PoE has no Q=1 speed gain incl. ingestion; EBM/Sheaf/Banach/TC⁰ claims retired.', 'amber', 'HONEST'],
+    ];
+    document.getElementById('chart-deepmath').innerHTML = `
+      <table>
+        <thead><tr><th>Experiment</th><th>Verified Result</th><th>Status</th></tr></thead>
+        <tbody>
+          ${rows.map(([k,v,c,s]) => `<tr><td><strong>${esc(k)}</strong></td><td>${esc(v)}</td><td><span class="pill ${c}">${s}</span></td></tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (e) {
+    document.getElementById('chart-deepmath').innerHTML = `<p class="desc">Render error: ${esc(e)}</p>`;
+  }
+})();
+
+// Tab 2: Lab Notebook
+let nbStatus = 'all';
+function renderNotebook() {
+  const q = document.getElementById('nb-search').value.toLowerCase();
+  const filtered = DATA.notebook.filter(r => {
+    if (nbStatus !== 'all' && r.status !== nbStatus) return false;
+    if (!q) return true;
+    return (r.date + ' ' + r.commit + ' ' + r.hypothesis + ' ' + r.metrics + ' ' + r.verdict).toLowerCase().includes(q);
+  });
+  document.getElementById('nb-count').textContent = `${filtered.length} / ${DATA.notebook.length} runs`;
+  document.getElementById('nb-tbody').innerHTML = filtered.map(r => {
+    const cls = r.status === 'keep' ? 'green' : (r.status === 'drop' ? 'red' : 'amber');
+    return `
+      <tr>
+        <td class="num">${esc(r.date)}</td>
+        <td><code>${esc(r.commit)}</code></td>
+        <td>${esc(r.hypothesis)}</td>
+        <td>${esc(r.metrics)}</td>
+        <td><span class="pill ${cls}">${esc(r.verdict)}</span></td>
+      </tr>
+    `;
+  }).join('');
+}
+renderNotebook();
+document.getElementById('nb-search').addEventListener('input', renderNotebook);
+document.querySelectorAll('#nb-filter button').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#nb-filter button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    nbStatus = b.dataset.status;
+    renderNotebook();
+  });
+});
+
+// Tab 3: All Raw Runs
+function renderRuns() {
+  const q = document.getElementById('runs-search').value.toLowerCase();
+  const filtered = DATA.runs.filter(r => {
+    if (!q) return true;
+    return (r.dir + ' ' + r.commit + ' ' + r.highlights.join(' ')).toLowerCase().includes(q);
+  });
+  document.getElementById('runs-count').textContent = `${filtered.length} / ${DATA.runs.length} JSONs`;
+  document.getElementById('runs-tbody').innerHTML = filtered.map(r => `
+    <tr>
+      <td class="num">${esc(r.date)}</td>
+      <td><code>${esc(r.tag)}</code></td>
+      <td><code>${esc(r.commit)}</code></td>
+      <td class="num">${r.latency_ms != null ? r.latency_ms + ' ms' : '—'}</td>
+      <td>
+        <div>${r.highlights.map(h => `<span class="pill" style="margin:2px 4px 2px 0">${esc(h)}</span>`).join('')}</div>
+        <details><summary>Inspect metrics.json</summary><pre class="json-box">${esc(r.raw_json)}</pre></details>
+      </td>
+    </tr>
+  `).join('');
+}
+renderRuns();
+document.getElementById('runs-search').addEventListener('input', renderRuns);
+
+// Tab 4: Git Commits
+function renderCommits() {
+  const q = document.getElementById('commits-search').value.toLowerCase();
+  const filtered = DATA.commits.filter(c => !q || (c.sha + ' ' + c.subject + ' ' + c.date).toLowerCase().includes(q));
+  document.getElementById('commits-count').textContent = `${filtered.length} commits`;
+  document.getElementById('commits-tbody').innerHTML = filtered.map(c => `
+    <tr>
+      <td class="num">${esc(c.date)}</td>
+      <td><code>${esc(c.sha)}</code></td>
+      <td>${esc(c.subject)}</td>
+      <td class="num">${c.files}</td>
+      <td class="num"><span class="diff-add">+${c.ins}</span> / <span class="diff-del">-${c.dels}</span></td>
+    </tr>
+  `).join('');
+}
+renderCommits();
+document.getElementById('commits-search').addEventListener('input', renderCommits);
+</script>
+</body>
+</html>

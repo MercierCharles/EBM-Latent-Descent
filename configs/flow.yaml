@@ -1,0 +1,23 @@
+exp_name: m2-flow-qwen3-0.6b
+backbone:
+  name: Qwen/Qwen3-0.6B
+  dtype: bfloat16
+  attn_implementation: sdpa
+  prelude_layers: 6
+  core_layers: 12
+  freeze_backbone: true
+  use_lora: false
+method:
+  name: flow
+  steps: 4
+  flow_hidden_mult: 2
+  flow_noise_std: 0.5
+train:
+  task: multihop
+  seed: 42
+  max_steps: 200
+  batch_size: 4
+  lr: 3.0e-4
+  seq_len: 256
+  difficulty: 4
+  num_samples: 512

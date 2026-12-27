@@ -1,0 +1,39 @@
+#!/usr/bin/env sh
+# Lightweight pre-commit guard: blocks accidental secrets, .env files, and >5MB blobs.
+set -eu
+
+STAGED="$(git diff --cached --name-only --diff-filter=ACM)"
+[ -z "$STAGED" ] && exit 0
+
+FAIL=0
+
+# 1. Block .env* files (allow .env.example / .env.sample / .env.template)
+for f in $STAGED; do
+  base="$(basename "$f")"
+  case "$base" in
+    .env.example|.env.sample|.env.template) ;;
+    .env|.env.*|*.pem|*.key|id_rsa|id_ed25519)
+      echo "[pre-commit] BLOCKED sensitive file: $f" >&2
+      FAIL=1
+      ;;
+  esac
+done
+
+# 2. Block private key headers in staged content (excluding this hook file itself)
+if git diff --cached -G "BEGIN ([A-Z0-9 ]+ )?PRIVATE KEY-----" --name-only -- . ':!.githooks/pre-commit' | grep -q .; then
+  echo "[pre-commit] BLOCKED private key material detected in staged diff." >&2
+  FAIL=1
+fi
+
+# 3. Block accidental large files (>5MB)
+for f in $STAGED; do
+  if [ -f "$f" ]; then
+    size="$(wc -c < "$f" | tr -d ' ')"
+    if [ "$size" -gt 5242880 ]; then
+      echo "[pre-commit] BLOCKED large file (>5MB): $f (${size} bytes)" >&2
+      FAIL=1
+    fi
+  fi
+done
+
+exit "$FAIL"

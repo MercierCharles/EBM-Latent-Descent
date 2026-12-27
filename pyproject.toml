@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "latent-posttrain"
+version = "0.1.0"
+description = "Unified 2-week benchmark for retrofitting EBM, Latent Flow Matching, JEPA, and Token-Selective Loops onto pretrained LLMs."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.4",
+    "transformers>=4.49",
+    "peft>=0.14",
+    "datasets>=3.0",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.9",
+]
+
+[project.scripts]
+latent-smoke = "latent_posttrain.cli:smoke_main"
+latent-train = "latent_posttrain.cli:train_main"
+latent-eval = "latent_posttrain.cli:eval_main"
+latent-flow = "latent_posttrain.pipelines.flow_distill:main"
+latent-ebm = "latent_posttrain.pipelines.ebm_descent:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/latent_posttrain"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

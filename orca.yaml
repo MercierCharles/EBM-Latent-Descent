@@ -1,0 +1,35 @@
+scripts:
+  setup: |
+    set -eu
+    export PATH="$HOME/.local/bin:$PATH"
+    # 1. Symlink untracked local env files & shared data dir from primary checkout
+    PRIMARY_ROOT="$(git worktree list --porcelain 2>/dev/null | awk '/^worktree /{print substr($0, 10); exit}')"
+    if [ -n "$PRIMARY_ROOT" ] && [ "$PRIMARY_ROOT" != "$PWD" ]; then
+      for f in .env .env.local .env.development.local; do
+        if [ -f "$PRIMARY_ROOT/$f" ] && [ ! -e "$PWD/$f" ]; then
+          ln -s "$PRIMARY_ROOT/$f" "$PWD/$f"
+          echo "[orca-setup] linked $f"
+        fi
+      done
+      for d in data local_data; do
+        if [ -d "$PRIMARY_ROOT/$d" ] && [ ! -e "$PWD/$d" ]; then
+          ln -s "$PRIMARY_ROOT/$d" "$PWD/$d"
+          echo "[orca-setup] linked shared $d/"
+        fi
+      done
+    fi
+
+    # 2. Ensure repo pre-commit guard is active in this worktree
+    if [ -d .githooks ] && [ -z "$(git config --local --get core.hooksPath || true)" ]; then
+      git config core.hooksPath .githooks
+    fi
+
+    # 3. Install Python env via uv (and re-bind ROCm 7.2 torch from cache on AMD Linux hosts)
+    if [ -f uv.lock ] && command -v uv >/dev/null 2>&1; then
+      uv sync --extra dev
+      if [ "$(uname -s)" = "Linux" ] && [ -d /opt/rocm ]; then
+        uv pip uninstall torch || true
+        uv pip install --pre --index-url https://download.pytorch.org/whl/rocm7.2 torch
+      fi
+    fi
+  archive: ""

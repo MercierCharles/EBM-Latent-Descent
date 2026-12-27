@@ -1,0 +1,23 @@
+exp_name: b0-baseline-qwen3-0.6b
+backbone:
+  name: Qwen/Qwen3-0.6B
+  dtype: bfloat16
+  attn_implementation: sdpa
+  prelude_layers: 6
+  core_layers: 12
+  freeze_backbone: true
+  use_lora: true
+  lora_rank: 16
+  lora_alpha: 32
+method:
+  name: baseline
+  steps: 1
+train:
+  task: multihop
+  seed: 42
+  max_steps: 200
+  batch_size: 4
+  lr: 2.0e-4
+  seq_len: 256
+  difficulty: 4
+  num_samples: 512

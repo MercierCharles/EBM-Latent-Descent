@@ -1,0 +1,24 @@
+exp_name: m3-jepa-qwen3-0.6b
+backbone:
+  name: Qwen/Qwen3-0.6B
+  dtype: bfloat16
+  attn_implementation: sdpa
+  prelude_layers: 6
+  core_layers: 12
+  freeze_backbone: true
+  use_lora: false
+method:
+  name: jepa
+  steps: 1
+  jepa_ema_decay: 0.996
+  jepa_vicreg_var_weight: 1.0
+  jepa_vicreg_cov_weight: 0.1
+train:
+  task: multihop
+  seed: 42
+  max_steps: 200
+  batch_size: 4
+  lr: 3.0e-4
+  seq_len: 256
+  difficulty: 4
+  num_samples: 512
